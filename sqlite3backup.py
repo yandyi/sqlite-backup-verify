@@ -17,6 +17,7 @@ import pathlib
 import platform
 import logging
 import sqlite3
+from contextlib import closing
 
 # sqlite3 doesn't work on versions less than 3.7.
 MIN_VERSION = 3.7
@@ -67,12 +68,9 @@ def backup_database(srcdb : pathlib.Path, backupdb : pathlib.Path):
     """
     # Backup database.
     if _check_files(srcdb, backupdb):
-        con = sqlite3.connect(srcdb)
-        bck = sqlite3.connect(backupdb)
-        with bck:
+        uri = srcdb.resolve().as_uri() + "?mode=ro"
+        with closing(sqlite3.connect(uri, uri=True)) as con, closing(sqlite3.connect(backupdb)) as bck:
             con.backup(bck)
-        bck.close()
-        con.close()
 
 
 def run(test_params=None):
